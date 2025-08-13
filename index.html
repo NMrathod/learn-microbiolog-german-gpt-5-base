@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mikrobiologie (DE) – Interaktive Lernplattform</title>
+  <meta name="description" content="Lerne Mikrobiologie auf Deutsch mit professioneller Laborsprache, interaktiven Themen, Wörterbuch (DE→EN), Notizen und Suche in einer einzigen HTML-Seite."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#ffffff; --fg:#101010; --muted:#6b7280; --primary:#0f172a; --accent:#2563eb; --accent-2:#e5edff;
+      --border:#e5e7eb; --card:#ffffff; --surface:#f8fafc; --warn:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    a{color:var(--accent);text-decoration:none}
+    .container{max-width:1200px;margin:0 auto;padding:16px}
+    header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border);z-index:50}
+    .bar{display:flex;gap:12px;align-items:center;padding:12px 0}
+    .logo{display:flex;gap:10px;align-items:center}
+    .logo .mark{font-size:28px}
+    .h1{font-weight:700;font-size:20px;line-height:1}
+    .muted{color:var(--muted);font-size:12px}
+
+    /* Layout */
+    .grid{display:grid;grid-template-columns:320px 1fr;gap:16px}
+    @media (max-width: 960px){.grid{grid-template-columns:1fr}}
+
+    /* Cards / inputs */
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px}
+    .card.pad{padding:14px}
+    .stack{display:flex;flex-direction:column;gap:10px}
+    .row{display:flex;align-items:center;gap:8px}
+    .input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font-size:14px}
+    .btn{border:1px solid var(--accent);background:var(--accent);color:#fff;padding:9px 12px;border-radius:12px;font-weight:600;cursor:pointer}
+    .btn.ghost{background:#fff;color:var(--accent)}
+    .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:4px 8px;font-size:12px;background:#fff}
+    .tag{font-size:11px;color:#334155;text-transform:uppercase;letter-spacing:.06em}
+
+    /* Sidebar */
+    .side{display:flex;flex-direction:column;gap:16px}
+    .dict-list{max-height:48vh;overflow:auto;border:1px solid var(--border);border-radius:12px}
+    .dict-row{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border)}
+    .dict-row:last-child{border-bottom:none}
+    .fav{display:flex;flex-wrap:wrap;gap:6px}
+
+    /* Main area */
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+    .cats{display:flex;flex-wrap:wrap;gap:8px}
+
+    /* Accordion */
+    .accordion{display:flex;flex-direction:column;gap:10px}
+    .acc-item{border:1px solid var(--border);border-radius:16px;overflow:hidden;background:#fff}
+    .acc-head{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;background:var(--surface)}
+    .acc-title{display:flex;gap:10px;align-items:center;font-weight:600}
+    .acc-body{display:none;padding:14px}
+    .acc-item.open .acc-body{display:block;animation:fade .15s ease-out}
+    @keyframes fade{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+
+    /* Content styling */
+    .topic-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+    .topic-img{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .topic-img img{max-width:100%;height:auto;display:block}
+    .lead{font-weight:600}
+
+    /* Term highlight */
+    .term{background:var(--accent-2);border-bottom:2px dotted var(--accent);padding:0 2px;border-radius:4px;cursor:help;position:relative}
+    .tooltip{position:absolute;left:0;top:100%;margin-top:6px;background:#0f172a;color:#fff;padding:8px 10px;border-radius:10px;min-width:180px;max-width:280px;font-size:12px;line-height:1.3;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+
+    /* Notes */
+    .notes{width:100%;min-height:160px;border:1px solid var(--border);border-radius:12px;padding:10px}
+
+    footer{margin:24px 0;color:var(--muted);font-size:12px;text-align:center}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container bar">
+      <div class="logo"><div class="mark">🧫</div><div><div class="h1">Mikrobiologie – Deutsch Lernstudio</div><div class="muted">Professionelle Laborsprache · Wörterbuch · Themen · Notizen</div></div></div>
+      <div class="row" style="margin-left:auto">
+        <input id="globalSearch" class="input" placeholder="Themen & Wörter suchen… (z. B. Gramfärbung, Endotoxin)"/>
+        <button id="clearFilters" class="btn ghost">Filter zurücksetzen</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container grid">
+    <!-- SIDEBAR -->
+    <aside class="side">
+      <section class="card pad stack">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="tag">Fachwörterbuch · DE → EN</div>
+            <div style="font-weight:700;font-size:18px">Wörterbuch</div>
+          </div>
+          <div class="row">
+            <button id="toggleDict" class="btn ghost">Ein-/Ausblenden</button>
+          </div>
+        </div>
+        <input id="dictSearch" class="input" placeholder="Im Wörterbuch suchen (Alt + K)"/>
+        <div id="dictWrap" class="dict-list"></div>
+        <div class="tag">Merkliste</div>
+        <div id="favWrap" class="fav"></div>
+      </section>
+
+      <section class="card pad stack">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="tag">Notizen</div>
+            <div style="font-weight:700;font-size:18px">Temporäre Notizen</div>
+          </div>
+          <div class="row">
+            <button id="clearNotes" class="btn ghost">Löschen</button>
+            <button id="exportNotes" class="btn ghost">Export</button>
+            <button id="importNotes" class="btn ghost">Import</button>
+          </div>
+        </div>
+        <textarea id="notes" class="notes" placeholder="Schreibe hier stichpunktartig mit Fachbegriffen auf Deutsch…"></textarea>
+        <div class="muted" id="saveState">Nicht gespeichert</div>
+      </section>
+    </aside>
+
+    <!-- MAIN -->
+    <section class="stack">
+      <section class="card pad stack">
+        <div class="toolbar">
+          <div>
+            <div class="tag">Kategorien</div>
+            <div class="cats" id="catChips"></div>
+          </div>
+          <div class="row">
+            <button id="expandAll" class="btn">Alle öffnen</button>
+            <button id="collapseAll" class="btn ghost">Zuklappen</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="topics" class="accordion"></section>
+    </section>
+  </main>
+
+  <footer>Einseitige HTML-App · Offline nutzbar (LocalStorage). © 2025</footer>
+
+  <script>
+    // ---------- UTIL ----------
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const escapeHtml = s => s.replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));
+
+    // Create term span with tooltip
+    function t(de, en){
+      return `<span class="term" data-en="${escapeHtml(en)}">${escapeHtml(de)}</span>`;
+    }
+
+    // ---------- DATA ----------
+    // Categories and 22 topics with 3–4 concise paragraphs each. Professional German with embedded highlighted terms.
+    const DATA = [
+      { id:'allg', icon:'📚', name:'Allgemeine Mikrobiologie', topics:[
+        { id:'zellaufbau', title:'Zellaufbau & Morphologie', img:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Bacterial_morphology_diagram.svg',
+          paras:[
+            `Bakterienzellen sind prokaryotische Systeme ohne membranumhüllten ${t('Zellkern','nucleus')}. Die ${t('Zellwand','cell wall')} besteht typischerweise aus ${t('Peptidoglykan','peptidoglycan')}; ihre Zusammensetzung bedingt Gram-positive und Gram-negative Architektur. ${t('Kokken','cocci')}, ${t('Stäbchen','bacilli')} und ${t('Spirillen','spirilla')} beschreiben die grundlegenden Formen.`,
+            `Oberflächenstrukturen wie ${t('Pili','pili')}/${t('Fimbrien','fimbriae')} unterstützen Adhärenz, während ${t('Flagellen','flagella')} aktive Motilität ermöglichen. Eine ${t('Kapsel','capsule')} wirkt als Virulenzfaktor und erschwert die Phagozytose.`,
+            `Gram-positive besitzen eine dicke Peptidoglykanschicht mit ${t('Teichonsäuren','teichoic acids')}; Gram-negative weisen eine ${t('äußere Membran','outer membrane')} mit ${t('Lipid A','lipid A')} (Bestandteil des ${t('Endotoxins','endotoxin')}) auf. Diese Unterschiede prägen Färbung, Permeabilität und Empfindlichkeit gegenüber Antibiotika.`
+          ]},
+        { id:'wachstum', title:'Wachstum & Kultur', img:'https://upload.wikimedia.org/wikipedia/commons/0/0d/Bacterial_growth_en.svg',
+          paras:[
+            `Die bakterielle ${t('Wachstumskurve','growth curve')} umfasst ${t('Lag-','lag')}, ${t('Log-','log')}, ${t('stationäre','stationary')} und ${t('Absterbephase','death phase')}. Umweltfaktoren wie ${t('pH','pH')}, ${t('Temperatur','temperature')} und ${t('Osmolarität','osmolarity')} steuern die Teilungsrate.`,
+            `In der Kultur werden ${t('Nährmedien','culture media')} (z. B. ${t('Agar','agar')} und ${t('Bouillon','broth')}) eingesetzt. ${t('Selektivmedien','selective media')} unterdrücken Begleitflora, ${t('Differenzialmedien','differential media')} machen Stoffwechselwege sichtbar.`,
+            `Die ${t('Koloniezahlbestimmung','colony count')} erfolgt als ${t('KBE/CFU','CFU')} nach ${t('Verdünnungsreihen','serial dilutions')} und ${t('Plattierung','plating')}. Aseptische Technik minimiert ${t('Kontamination','contamination')} während des gesamten Prozesses.`
+          ]},
+        { id:'steril', title:'Asepsis & Sterilisation', img:'https://upload.wikimedia.org/wikipedia/commons/5/58/Autoclave.jpg',
+          paras:[
+            `Sterilisation beseitigt alle vermehrungsfähigen Einheiten (inkl. ${t('Sporen','spores')}). Verfahren umfassen Dampf (${t('Autoklav','autoclave')}), trockene Hitze, ${t('Filtration','filtration')} und Bestrahlung. ${t('Desinfektion','disinfection')} reduziert die Keimzahl, erreicht jedoch keine absolute Sterilität.`,
+            `Die Validierung schließt ${t('Biologische Indikatoren','biological indicators')} ein und bestätigt den ${t('Sterility Assurance Level (SAL)','sterility assurance level')}. Geräte werden regelmäßig ${t('kalibriert','calibrated')} und qualifiziert (DQ/IQ/OQ/PQ).`,
+            `In der Praxis sind ${t('SOPs','SOPs')} und Materialflüsse entscheidend. Die Auswahl des Verfahrens hängt von Wärmebeständigkeit, Feuchtigkeitsverträglichkeit und Produktspezifika ab.`
+          ]},
+        { id:'färbung', title:'Gramfärbung & Basisdiagnostik', img:'https://upload.wikimedia.org/wikipedia/commons/6/6a/Gram_stain_01.jpg',
+          paras:[
+            `Die ${t('Gramfärbung','Gram stain')} differenziert nach Zellwandaufbau. ${t('Kristallviolett','crystal violet')} und ${t('Iod-Lösung','iodine')} bilden einen Farbstoffkomplex; ${t('Ethanol','ethanol')} entfärbt Gram-negative, ${t('Safranin','safranin')} kontrastiert.`,
+            `Funktionstests wie ${t('Katalase','catalase')} und ${t('Oxidase','oxidase')} unterstützen die Basisidentifikation. ${t('Hämolyse','hemolysis')} auf Blutagar liefert zusätzliche Hinweise.`,
+            `Grenzen: Alte Kulturen, Schleimkapseln und fehlerhafte Entfärbung verfälschen Ergebnisse. Ergänzend kommen biochemische Panels oder ${t('MALDI-TOF','MALDI-TOF mass spectrometry')} zum Einsatz.`
+          ]}
+      ]},
+
+      { id:'med', icon:'🏥', name:'Medizinische Mikrobiologie', topics:[
+        { id:'amr', title:'Antimikrobielle Resistenzen (AMR)', img:'https://upload.wikimedia.org/wikipedia/commons/4/4d/Antibiotic_resistance_graphic.jpg',
+          paras:[
+            `${t('AMR','antimicrobial resistance')} umfasst intrinsische und erworbene Mechanismen: ${t('β-Laktamasen','beta-lactamases')}, Zielmodifikationen, Effluxpumpen und reduzierte Permeabilität. Klinisch relevant sind ${t('MRSA','MRSA')}, ${t('ESBL','ESBL')}, ${t('VRE','VRE')} und ${t('Carbapenemase-bildende Enterobacterales','carbapenemase-producing Enterobacterales')}.`,
+            `Die Empfindlichkeit wird über ${t('MHK/MIC','MIC')} bestimmt (Mikrodilution, E-Test). Interpretation nach ${t('EUCAST','EUCAST')} bzw. ${t('CLSI','CLSI')} in ${t('S/I/R','S/I/R')} Kategorien.`,
+            `Antibiotic Stewardship kombiniert rationale Therapie, Diagnostikgeschwindigkeit und Surveillance. Hygienemaßnahmen unterbrechen Übertragung und reduzieren Selektionsdruck.`
+          ]},
+        { id:'proben', title:'Probenmanagement & Blutkulturen', img:'https://upload.wikimedia.org/wikipedia/commons/1/15/Blood_culture_bottles.jpg',
+          paras:[
+            `Der diagnostische Erfolg beginnt mit der richtigen ${t('Probenentnahme','specimen collection')}. Zeitpunkte (vor Antibiotikagabe), Volumina und aseptische Technik sind kritisch.`,
+            `${t('Blutkulturen','blood cultures')} werden paarweise aus unterschiedlichen Venenpunktionen gewonnen. Positivsignale erfordern Gramfärbung, Subkulturen und ggf. ${t('MALDI-TOF','MALDI-TOF')}.`,
+            `Eine strukturierte Befundkommunikation beschleunigt die Therapieanpassung. Kontaminationsraten werden überwacht (Ziel < 3 %).`
+          ]},
+        { id:'schnell', title:'Schnelltests & POCT', img:'https://upload.wikimedia.org/wikipedia/commons/0/0b/Lateral_flow_test.jpg',
+          paras:[
+            `${t('Lateral-Flow-Tests','lateral flow tests')} detektieren ${t('Antigene','antigens')} oder ${t('Antikörper','antibodies')} in Minuten. ${t('NAAT','NAAT')} (z. B. isotherme Amplifikation) liefert erhöhte Sensitivität.`,
+            `Qualitätskontrollen (Positiv/Negativ, ${t('Leerwert','blank')}) und prozedurale Kontrollen sind Pflicht. Ergebnisse müssen klinisch kontextualisiert werden (Prätestwahrscheinlichkeit).`,
+            `POCT erfordert Schulung, Rückverfolgbarkeit und externe Qualitätssicherung, um Fehlinterpretationen zu vermeiden.`
+          ]},
+        { id:'infekt', title:'Infektionskette & Prävention', img:'https://upload.wikimedia.org/wikipedia/commons/8/8c/Hand_hygiene.jpg',
+          paras:[
+            `Die ${t('Infektionskette','chain of infection')} umfasst Erreger, Reservoir, Austritts-/Eintrittspforten, Übertragungswege und empfänglichen Wirt.`,
+            `Maßnahmen: Händehygiene, ${t('PSA','PPE')}, ${t('Isolationsstrategien','isolation strategies')} und Umgebungsdesinfektion.`,
+            `Nosokomiale Infektionen werden über Surveillance-Systeme erfasst; Bündelmaßnahmen reduzieren Katheter- und Beatmungsassoziierte Ereignisse.`
+          ]}
+      ]},
+
+      { id:'mol', icon:'🧬', name:'Molekulare Mikrobiologie', topics:[
+        { id:'pcr', title:'PCR, qPCR & RT-PCR', img:'https://upload.wikimedia.org/wikipedia/commons/1/1c/Pcr_machine.jpg',
+          paras:[
+            `Die ${t('PCR','PCR')} amplifiziert Zielsequenzen mittels ${t('Primer','primers')}, ${t('Denaturierung','denaturation')}, ${t('Annealing','annealing')} und ${t('Elongation','extension')}.`,
+            `${t('qPCR','qPCR')} quantifiziert über Fluoreszenz; der ${t('Ct-Wert','Ct value')} korreliert invers mit der Ausgangsmenge. ${t('RT-PCR','RT-PCR')} detektiert RNA über ${t('Reverse Transkriptase','reverse transcriptase')}.`,
+            `Qualitätssicherung umfasst ${t('Standardkurven','standard curves')}, Effizienz, ${t('Schmelzkurven','melt curves')} und Inhibitionskontrollen (${t('IPC','internal positive control')}).`
+          ]},
+        { id:'ngs', title:'NGS & Metagenomik', img:'https://upload.wikimedia.org/wikipedia/commons/1/19/Metagenomics.png',
+          paras:[
+            `${t('NGS','next-generation sequencing')} ermöglicht ${t('16S/ITS-Amplicon','16S/ITS amplicon')} und ${t('Shotgun-Metagenomik','shotgun metagenomics')}.`,
+            `Bioinformatische Schritte: ${t('Qualitätskontrolle','quality control')}, ${t('Trimming','trimming')}, ${t('Assemblierung','assembly')}, ${t('Taxonomische Zuordnung','taxonomic assignment')} und ${t('Funktionelle Annotation','functional annotation')}.`,
+            `Anwendungen: Resistom-Überwachung, Ausbruchsanalyse, Mikrobiom-Profilierung und Nachweis schwer kultivierbarer Erreger.`
+          ]},
+        { id:'crispr', title:'CRISPR-Cas & Genomeditierung', img:'https://upload.wikimedia.org/wikipedia/commons/6/66/CRISPR.PNG',
+          paras:[
+            `${t('CRISPR-Cas','CRISPR-Cas')} nutzt guide-RNAs zur zielgerichteten ${t('Endonuklease','endonuclease')}-Aktivität. Varianten wie ${t('Cas9','Cas9')} und ${t('Cas12','Cas12')} unterscheiden Schnittmuster und PAM-Anforderungen.`,
+            `Im Labor dienen CRISPR-basierte Diagnostika (z. B. DETECTR/SHERLOCK) als ultrasensitive ${t('NAAT','nucleic acid amplification tests')}.`,
+            `Biosicherheitsaspekte und Off-Target-Analysen sind Bestandteile verantwortungsvoller Anwendung.`
+          ]},
+        { id:'proteo', title:'Proteomik & MALDI-TOF', img:'https://upload.wikimedia.org/wikipedia/commons/e/ef/Maldi-tof.jpg',
+          paras:[
+            `${t('MALDI-TOF MS','MALDI-TOF mass spectrometry')} identifiziert Mikroorganismen über spektrale Fingerprints.`,
+            `In der ${t('Proteomik','proteomics')} werden Proteine extrahiert, verdaut (${t('Trypsin','trypsin')}) und per ${t('LC-MS/MS','LC-MS/MS')} analysiert.`,
+            `Standardisierung und Datenbanken sind entscheidend für reproduzierbare Identifikationen.`
+          ]}
+      ]},
+
+      { id:'gmp', icon:'🏭', name:'Industrie, GMP & Qualität', topics:[
+        { id:'gmp', title:'GMP, GxP & Dokumentation', img:'https://upload.wikimedia.org/wikipedia/commons/6/6c/Cleanroom_1.jpg',
+          paras:[
+            `${t('GMP/GxP','GMP/GxP')} fordern valide Prozesse, Schulungen und kontrollierte Änderungen. ${t('ALCOA+','ALCOA+')} leitet die Datenintegrität.`,
+            `${t('SOPs','SOPs')}, ${t('Arbeitsanweisungen','work instructions')} und ${t('Formblätter','forms')} sichern Konsistenz. ${t('Rückverfolgbarkeit','traceability')} ist Pflicht in Produktion und QC.`,
+            `Audits (intern/extern) prüfen Compliance; Abweichungen werden mit ${t('CAPA','CAPA')} adressiert.`
+          ]},
+        { id:'reinraum', title:'Reinraum & Umgebungsmonitoring', img:'https://upload.wikimedia.org/wikipedia/commons/6/6c/Cleanroom_1.jpg',
+          paras:[
+            `${t('Reinraumklassen','cleanroom classes')} definieren Partikel- und Keimgrenzwerte.`,
+            `${t('Kontaktplatten','contact plates')}, ${t('Luftkeimsammler','air samplers')} und ${t('Abklatschproben','contact sampling')} überwachen Oberflächen und Luft.`,
+            `Trendanalyse (CFU/m² bzw. m³), Alarm-/Aktionsgrenzen und Ursachenanalyse gehören zum Routineprogramm.`
+          ]},
+        { id:'endotoxin', title:'Endotoxin & LAL/PA', img:'https://upload.wikimedia.org/wikipedia/commons/7/70/Endotoxin_Structure.png',
+          paras:[
+            `${t('Endotoxin','endotoxin')} (Lipid A) wird mit ${t('LAL','LAL')} oder ${t('Rekombinantem Faktor C','recombinant Factor C')} nachgewiesen.`,
+            `Validierung umfasst ${t('Inhibition/Verstärkung','inhibition/enhancement')} und ${t('Wiederfindung','recovery')}.`,
+            `Grenzwerte folgen Monographien; Proben müssen ${t('Endotoxinfrei','endotoxin-free')} entnommen werden.`
+          ]},
+        { id:'sterilitytest', title:'Sterilitätsprüfung & Bioburden', img:'https://upload.wikimedia.org/wikipedia/commons/0/0f/Membrane_filter.jpg',
+          paras:[
+            `${t('Membranfiltration','membrane filtration')} und Direktinokulation sind die Hauptverfahren.`,
+            `${t('Negativ-/Positivkontrollen','negative/positive controls')} sowie lange Inkubationszeiten sind vorgeschrieben.`,
+            `${t('Bioburden','bioburden')} vor Sterilisation steuert Prozessparameter und Haltbarkeit.`
+          ]}
+      ]}
+    ];
+
+    // Expanded dictionary (DE → EN). Start with curated list; can be extended.
+    const DICT = [
+      ['Agar','agar'],['Akkreditierung','accreditation'],['ALCOA+','ALCOA+'],['Amplicon-Sequenzierung','amplicon sequencing'],['Anaerobier','anaerobe'],['Annealing','annealing'],['Antibiogramm','antibiogram'],['Antibiotikum','antibiotic'],['Antigen','antigen'],['Antikörper','antibody'],['Assemblierung','assembly'],['Aseptik','asepsis'],['Autoklav','autoclave'],['Bacillus','bacillus'],['Bakteriophage','bacteriophage'],['Biofilm','biofilm'],['Bioburden','bioburden'],['Bioreaktor','bioreactor'],['Biosicherheitsstufe','biosafety level'],['Biosicherheitswerkbank','biosafety cabinet'],['Bouillon','broth'],['CAPA','CAPA'],['Carbapenemase','carbapenemase'],['CFU','CFU'],['CLSI','CLSI'],['Ct-Wert','Ct value'],['CRISPR-Cas','CRISPR-Cas'],['Desinfektion','disinfection'],['Detektion','detection'],['Differenzialmedium','differential medium'],['DNA-Extraktion','DNA extraction'],['Dokumentation','documentation'],['ELISA','ELISA'],['Endotoxin','endotoxin'],['Endotoxinfrei','endotoxin-free'],['E-Test','E-test'],['EUCAST','EUCAST'],['Fimbrien','fimbriae'],['Filtration','filtration'],['Gärung','fermentation'],['Genom-Editierung','genome editing'],['Gramfärbung','Gram stain'],['Hämolyse','hemolysis'],['Inhibition','inhibition'],['IPC','internal positive control'],['IQ/OQ/PQ','IQ/OQ/PQ'],['Isolationsstrategie','isolation strategy'],['Kalibrierung','calibration'],['Kapsel','capsule'],['Katalase','catalase'],['Keimzahl','bioburden/count'],['Kolonie','colony'],['Kontamination','contamination'],['Kontaktplatte','contact plate'],['LAL','LAL'],['Laminar-Flow','laminar flow'],['LC-MS/MS','LC-MS/MS'],['Leerwert','blank'],['Linealität','linearity'],['Lipid A','lipid A'],['Log-Phase','log phase'],['Luftkeimsammler','air sampler'],['MALDI-TOF','MALDI-TOF'],['MHK/MIC','MIC'],['Mikrodilution','microdilution'],['Mikrobiom','microbiome'],['Mikroorganismus','microorganism'],['MRSA','MRSA'],['NAAT','NAAT'],['NGS','NGS'],['Nosokomial','nosocomial'],['PCR','PCR'],['Peptidoglykan','peptidoglycan'],['Phage','phage'],['Plasmid','plasmid'],['Primer','primer'],['Proteomik','proteomics'],['PSA','PPE'],['Qualifizierung','qualification'],['qPCR','qPCR'],['Quorum Sensing','quorum sensing'],['Reinraum','cleanroom'],['Reverse Transkriptase','reverse transcriptase'],['Richtigkeit','accuracy'],['RNA-Seq','RNA-Seq'],['RNase-frei','RNase-free'],['Rückverfolgbarkeit','traceability'],['SAL','sterility assurance level'],['Safranin','safranin'],['Schmelzkurve','melt curve'],['Selektivmedium','selective medium'],['Sensitivität','sensitivity'],['SOP','SOP'],['Spezifität','specificity'],['Spirille','spirillum'],['Sporen','spores'],['Standardkurve','standard curve'],['Sterilisation','sterilization'],['Sterilitätsprüfung','sterility testing'],['Streaking/Ausstrich','streaking'],['Taxonomie','taxonomy'],['Teichonsäuren','teichoic acids'],['Thermocycler','thermocycler'],['Titer','titer'],['Trypsin','trypsin'],['Validierung','validation'],['Vektor','vector'],['VRE','VRE'],['Wachstumskurve','growth curve']
+    ];
+
+    // ---------- RENDER UI ----------
+    const topicsEl = $('#topics');
+    const catChips = $('#catChips');
+
+    function renderCats(){
+      catChips.innerHTML = '';
+      const allChip = chip('alle','Alle');
+      allChip.dataset.active = 'true';
+      catChips.appendChild(allChip);
+      DATA.forEach(cat=> catChips.appendChild(chip(cat.id, cat.name)));
+    }
+
+    function chip(id, label){
+      const el = document.createElement('button'); el.className='chip'; el.textContent=label; el.dataset.id=id;
+      el.onclick = ()=>{ $$('.chip').forEach(c=>c.classList.remove('active')); el.classList.add('active'); filterByCat(id); };
+      return el;
+    }
+
+    function renderTopics(list=DATA){
+      topicsEl.innerHTML = '';
+      list.forEach(cat=>{
+        cat.topics.forEach(tp=>{
+          const item = document.createElement('article'); item.className='acc-item'; item.dataset.cat = cat.id; item.dataset.title = `${cat.name} ${tp.title}`.toLowerCase();
+          item.innerHTML = `
+            <div class="acc-head">
+              <div class="acc-title"><div style="font-size:20px">${cat.icon}</div><div>${tp.title}</div></div>
+              <div class="row">
+                <span class="muted">${cat.name}</span>
+                <button class="btn ghost toggle">Öffnen</button>
+              </div>
+            </div>
+            <div class="acc-body">
+              <div class="topic-meta">
+                <span class="chip">${cat.name}</span>
+                <span class="chip">Begriffe markiert</span>
+              </div>
+              ${tp.paras.map(p=>`<p>${p}</p>`).join('')}
+              ${tp.img?`<div class="topic-img"><img src="${tp.img}" alt="${tp.title}" loading="lazy"></div>`:''}
+            </div>`;
+          topicsEl.appendChild(item);
+        })
+      })
+    }
+
+    renderCats();
+    renderTopics();
+
+    // Accordion behavior
+    topicsEl.addEventListener('click', (e)=>{
+      const head = e.target.closest('.acc-head');
+      if(!head) return;
+      const item = head.parentElement; item.classList.toggle('open');
+      head.querySelector('.toggle').textContent = item.classList.contains('open')? 'Zuklappen':'Öffnen';
+    });
+
+    // Open/Close all
+    $('#expandAll').onclick = ()=> $$('.acc-item').forEach(i=>{ i.classList.add('open'); i.querySelector('.toggle').textContent='Zuklappen'; });
+    $('#collapseAll').onclick = ()=> $$('.acc-item').forEach(i=>{ i.classList.remove('open'); i.querySelector('.toggle').textContent='Öffnen'; });
+
+    // Tooltip on highlighted terms
+    document.addEventListener('mouseover', (e)=>{
+      const el = e.target.closest('.term'); if(!el||el.querySelector('.tooltip')) return;
+      const tip = document.createElement('div'); tip.className='tooltip'; tip.textContent = el.dataset.en; el.appendChild(tip);
+    });
+    document.addEventListener('mouseout', (e)=>{
+      const el = e.target.closest('.term'); if(!el) return; const tip = el.querySelector('.tooltip'); if(tip) tip.remove();
+    });
+    document.addEventListener('click', (e)=>{ // click toggles too
+      const el = e.target.closest('.term'); if(!el) return; const tip = el.querySelector('.tooltip'); if(tip) tip.remove(); else { const t=document.createElement('div'); t.className='tooltip'; t.textContent=el.dataset.en; el.appendChild(t); }
+    });
+
+    // Category filter & global search
+    function filterByCat(catId){
+      const q = $('#globalSearch').value.trim().toLowerCase();
+      $$('.acc-item').forEach(item=>{
+        const inCat = (catId==='alle') || (item.dataset.cat===catId);
+        const inSearch = !q || item.dataset.title.includes(q);
+        item.style.display = (inCat && inSearch) ? '' : 'none';
+      })
+    }
+
+    $('#globalSearch').addEventListener('input', ()=>{
+      const active = $('.chip.active'); const id = active? active.dataset.id : 'alle';
+      filterByCat(id);
+    });
+
+    $('#clearFilters').onclick = ()=>{ $('#globalSearch').value=''; $$('.chip').forEach(c=>c.classList.remove('active')); $$('.chip')[0].classList.add('active'); filterByCat('alle'); };
+
+    // ---------- DICTIONARY ----------
+    const dictWrap = $('#dictWrap');
+    const favWrap = $('#favWrap');
+    const dictSearch = $('#dictSearch');
+    let fav = JSON.parse(localStorage.getItem('mk_favs')||'[]');
+
+    function renderDict(list=DICT){
+      dictWrap.innerHTML = '';
+      list.forEach(([de,en])=>{
+        const row = document.createElement('div'); row.className='dict-row';
+        row.innerHTML = `<div><strong>${de}</strong> <span class="muted">${en}</span></div><button class="btn ghost">☆</button>`;
+        row.querySelector('button').onclick = ()=>{ if(!fav.find(f=>f[0]===de)){ fav.push([de,en]); saveFav(); drawFav(); } };
+        dictWrap.appendChild(row);
+      });
+    }
+    function drawFav(){ favWrap.innerHTML=''; fav.forEach(([de,en],i)=>{ const b=document.createElement('span'); b.className='chip'; b.textContent=`${de} · ${en}`; b.title='Entfernen'; b.onclick=()=>{ fav.splice(i,1); saveFav(); drawFav(); }; favWrap.appendChild(b); }); }
+    function saveFav(){ localStorage.setItem('mk_favs', JSON.stringify(fav)); }
+
+    renderDict(); drawFav();
+
+    dictSearch.addEventListener('input', ()=>{
+      const q = dictSearch.value.toLowerCase();
+      const filtered = DICT.filter(([de,en])=> de.toLowerCase().includes(q) || en.toLowerCase().includes(q));
+      renderDict(filtered);
+    });
+    window.addEventListener('keydown', (e)=>{ if(e.altKey && e.key.toLowerCase()==='k'){ e.preventDefault(); dictSearch.focus(); }});
+
+    $('#toggleDict').onclick = ()=>{ if(dictWrap.style.display==='none'){ dictWrap.style.display=''; } else { dictWrap.style.display='none'; } };
+
+    // ---------- NOTES ----------
+    const NOTES_KEY='mk_notes_v2';
+    const notes = $('#notes');
+    const saveState = $('#saveState');
+    notes.value = localStorage.getItem(NOTES_KEY)||'';
+    let timer;
+    notes.addEventListener('input', ()=>{
+      clearTimeout(timer); saveState.textContent='Speichere…';
+      timer = setTimeout(()=>{ localStorage.setItem(NOTES_KEY, notes.value); saveState.textContent='Gespeichert ✓'; }, 350);
+    });
+    $('#clearNotes').onclick = ()=>{ if(confirm('Notizen wirklich löschen?')){ notes.value=''; localStorage.removeItem(NOTES_KEY); saveState.textContent='Gelöscht'; } };
+    $('#exportNotes').onclick = ()=>{ const blob = new Blob([notes.value],{type:'text/plain'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='Mikrobiologie_Notizen.txt'; a.click(); URL.revokeObjectURL(url); };
+    $('#importNotes').onclick = ()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='.txt'; inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ notes.value=r.result; localStorage.setItem(NOTES_KEY, notes.value); saveState.textContent='Importiert ✓'; }; r.readAsText(f); }; inp.click(); };
+  </script>
+</body>
+</html>
